@@ -1,0 +1,28 @@
+# installed packages and build output (recreated by npm install / npm run build)
+node_modules/
+dist/
+
+# Android build output and the copy of the web game Capacitor puts inside the app
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+*.apk
+*.aab
+
+# signing secrets: never commit these
+android/keystore.properties
+*.jks
+*.keystore
+
+# local test output
+brand/perf-log.txt
+brand/emu-*.txt
+brand/emu-*.png
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

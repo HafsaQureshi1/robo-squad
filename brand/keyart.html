@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Robo Squad key art</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+/* 3D key art rendered from the game's own models.
+   ?v=icon     1024² app icon (opaque)
+   ?v=fg       1024² adaptive-icon foreground (transparent, robot inside the safe circle)
+   ?v=bg       1024² adaptive-icon background
+   ?v=squad    1080×1300 splash layer: robot squad charging at the camera (transparent)
+   ?v=horde    1080×700 splash layer: red horde (transparent)
+   ?v=feature  1024×500 Play Store banner art (opaque, no text)                       */
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { robotGeometries, zombieGeometries, PAL } from '../src/models.js';
+
+const v = new URLSearchParams(location.search).get('v') || 'icon';
+const SIZE = { icon: [1024, 1024], fg: [1024, 1024], bg: [1024, 1024], squad: [1080, 1300], horde: [1080, 700], feature: [1024, 500] }[v];
+const [W, H] = SIZE;
+const opaque = v === 'icon' || v === 'bg' || v === 'feature';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !opaque, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+/* ---------- background: deep-to-bright blue burst with rays ---------- */
+function burstTexture(w, h, cx, cy) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const R = Math.hypot(w, h);
+  const rad = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.62);
+  rad.addColorStop(0, '#6fc3ff'); rad.addColorStop(0.28, '#1f8bff'); rad.addColorStop(0.7, '#0a4dff'); rad.addColorStop(1, '#062a9e');
+  g.fillStyle = rad; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(cx, cy);
+  for (let i = 0; i < 20; i++) {
+    g.rotate(Math.PI / 10);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(R, -R * 0.09); g.lineTo(R, R * 0.09); g.closePath();
+    g.fillStyle = 'rgba(255,255,255,0.075)'; g.fill();
+  }
+  g.restore();
+  // soft vignette
+  const vg = g.createRadialGradient(cx, cy, R * 0.25, cx, cy, R * 0.75);
+  vg.addColorStop(0, 'rgba(0,10,60,0)'); vg.addColorStop(1, 'rgba(0,10,60,0.45)');
+  g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  // sparkles
+  const sp = [[0.13, 0.17, 18], [0.85, 0.13, 24], [0.9, 0.78, 14], [0.1, 0.8, 12], [0.78, 0.4, 10], [0.2, 0.45, 9]];
+  g.fillStyle = '#fff';
+  for (const [x, y, s] of sp) {
+    g.save(); g.translate(x * w, y * h); g.beginPath();
+    g.moveTo(0, -s); g.quadraticCurveTo(0, 0, s, 0); g.quadraticCurveTo(0, 0, 0, s); g.quadraticCurveTo(0, 0, -s, 0); g.quadraticCurveTo(0, 0, 0, -s);
+    g.globalAlpha = 0.8; g.fill(); g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* ---------- toon outline: inflated back faces in ink ---------- */
+const outlineMat = (thick) => new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { thick: { value: thick } },
+  vertexShader: 'uniform float thick; void main(){ vec3 p = position + normal * thick; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+  fragmentShader: 'void main(){ gl_FragColor = vec4(0.078, 0.129, 0.239, 1.0); }',
+});
+
+const rGeo = robotGeometries(), zGeo = zombieGeometries();
+// smooth-normal copies for the outline shell so it has no cracks
+const smooth = g => { const c = g.clone(); c.deleteAttribute('normal'); c.deleteAttribute('color'); const m = mergeVertices(c, 1e-3); m.computeVertexNormals(); return m; };
+const rOut = smooth(rGeo.body), zOut = smooth(zGeo.body);
+const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.05, envMapIntensity: 0.6 });
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0x14213d });
+const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const inkMat = new THREE.MeshBasicMaterial({ color: 0x14213d });
+const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6), toneMapped: false });
+
+function robot(outline = 0.018) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(rGeo.body, bodyMat); b.castShadow = true; g.add(b);
+  g.add(new THREE.Mesh(rGeo.glow, glowMat));
+  // key-art only: big friendly eyes + a grin on the visor
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.035, 6, 12), eyeMat);
+    eye.position.set(sx * 0.085, 0.935, -0.312); eye.scale.set(1, 1, 0.5); g.add(eye);
+    const hi = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), hiMat);
+    hi.position.set(sx * 0.085 - 0.012, 0.955, -0.33); g.add(hi);
+  }
+  const grin = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.011, 6, 16, Math.PI), inkMat);
+  grin.position.set(0, 0.835, -0.282); grin.rotation.set(0.25, 0, Math.PI); g.add(grin);
+  if (outline) g.add(new THREE.Mesh(rOut, outlineMat(outline)));
+  return g;
+}
+function grunt(accent = 0xffffff, outline = 0.018) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(zGeo.body, bodyMat); b.castShadow = true; g.add(b);
+  const s = new THREE.Mesh(zGeo.shirt, new THREE.MeshStandardMaterial({ vertexColors: true, color: accent, roughness: 0.4 })); g.add(s);
+  if (outline) g.add(new THREE.Mesh(zOut, outlineMat(outline)));
+  return g;
+}
+
+/* ---------- lights: warm key, cyan rim, blue fill ---------- */
+const key = new THREE.DirectionalLight(0xfff4e0, 2.4); key.position.set(-3, 5, -6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+const rim = new THREE.DirectionalLight(0x7fe8ff, 3.2); rim.position.set(4, 3, 6);
+const rim2 = new THREE.DirectionalLight(0xffffff, 1.6); rim2.position.set(-5, 2, 5);
+scene.add(key, rim, rim2, new THREE.HemisphereLight(0xdff2ff, 0x0a3aa0, 1.1));
+
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+
+if (v === 'icon' || v === 'bg' || v === 'feature') scene.background = burstTexture(W, H, W * (v === 'feature' ? 0.28 : 0.5), H * 0.42);
+
+if (v === 'icon' || v === 'fg') {
+  // hero robot, three-quarter front, low angle, gun arm forward
+  const hero = robot(0.02);
+  hero.rotation.y = 0.3;
+  hero.rotation.z = -0.06;
+  scene.add(hero);
+  if (v === 'icon') {
+    // two squad mates behind, smaller
+    const a = robot(0.02); a.position.set(-0.62, -0.08, 0.9); a.rotation.y = 0.25; a.scale.setScalar(0.85); scene.add(a);
+    const b = robot(0.02); b.position.set(0.7, -0.02, 0.75); b.rotation.y = 0.6; b.scale.setScalar(0.88); scene.add(b);
+  }
+  camera.fov = 26;
+  camera.position.set(-0.75, 0.5, -2.8);
+  camera.lookAt(0.02, v === 'icon' ? 0.8 : 0.7, 0);
+  if (v === 'fg') { camera.fov = 50; camera.lookAt(0.02, 0.72, 0); }
+}
+
+if (v === 'squad') {
+  // V formation charging toward the camera
+  const spots = [[0, 0, 0, 1.25], [-0.95, 0.02, 1.1, 1.05], [0.95, 0.02, 1.1, 1.05], [-1.75, 0.04, 2.3, 0.95], [1.75, 0.04, 2.3, 0.95], [-0.45, 0.03, 2.8, 0.9], [0.5, 0.03, 3.1, 0.9]];
+  for (const [x, y, z, s] of spots) {
+    const r = robot(0.02); r.position.set(x, y, z); r.scale.setScalar(s);
+    r.rotation.y = x * -0.12; r.rotation.x = 0.12;
+    scene.add(r);
+  }
+  camera.fov = 30;
+  camera.position.set(0, 1.9, -6.4);
+  camera.lookAt(0, 0.8, 1.0);
+}
+
+if (v === 'horde') {
+  const acc = [0xffffff, PAL.cyan, 0xffffff, PAL.orange, 0xffffff, PAL.ink, 0xffffff];
+  const spots = [[-2.2, 0.2, 1.25], [-1.2, 1.4, 1.0], [-0.2, 0.5, 1.1], [0.9, 1.6, 0.95], [1.9, 0.3, 1.2], [2.8, 1.5, 0.95], [-3.1, 1.6, 0.95], [0.4, 2.6, 0.85], [-1.9, 2.7, 0.8], [2.1, 2.8, 0.8]];
+  spots.forEach(([x, z, s], i) => {
+    const g = grunt(acc[i % acc.length], 0.02); g.position.set(x, 0, -z); g.scale.setScalar(s);
+    g.rotation.y = -x * 0.08; scene.add(g);
+  });
+  camera.fov = 28;
+  camera.position.set(0, 2.2, 6.2);
+  camera.lookAt(0, 0.55, -1.2);
+}
+
+if (v === 'feature') {
+  const spots = [[0, 0, 0, 1.2], [-0.9, 0.02, 1.0, 1.0], [0.9, 0.02, 1.0, 1.0]];
+  for (const [x, y, z, s] of spots) { const r = robot(0.02); r.position.set(x - 2.2, y, z); r.scale.setScalar(s); r.rotation.y = -0.6; scene.add(r); }
+  const acc = [0xffffff, PAL.cyan, 0xffffff, PAL.orange];
+  [[2.4, 0.6, 1.0], [3.3, 1.4, 0.9], [1.7, 1.6, 0.85], [3.0, -0.2, 1.05]].forEach(([x, z, s], i) => {
+    const g = grunt(acc[i], 0.02); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = 3.6; scene.add(g);
+  });
+  camera.fov = 26;
+  camera.position.set(0.2, 1.7, -8);
+  camera.lookAt(0.2, 0.55, 0.4);
+}
+
+camera.aspect = W / H;
+camera.updateProjectionMatrix();
+
+// a soft contact shadow under everything (transparent layers keep only the shadow)
+if (v !== 'bg') {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.2, color: 0x001a66 }));
+  ground.receiveShadow = true; scene.add(ground);
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+}
+
+renderer.render(scene, camera);
+document.title = 'ready';
+</script>
+</body>
+</html>

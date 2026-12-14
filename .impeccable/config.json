@@ -1,0 +1,46 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "android/app/src/main/assets/public/**"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-12-03T12:21:56.059Z",
+        "reason": "Claude: mobile game title logo; gradient-filled chunky lettering is the genre's standard logo treatment"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-03T12:33:15.194Z",
+        "reason": "Claude: mobile game title logo; gradient-filled chunky lettering is the genre's standard logo treatment"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-12-03T13:13:53.943Z",
+        "reason": "Claude: .up + .up border-left is a divider between the 3 upgrade columns in one panel, not an accent bar on a rounded box"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-04T11:45:50.927Z",
+        "reason": "agent: chip/button/card shadows are neutral ink rgba(20,33,61) drop shadows with y-offset, not chromatic glows (same ruling as robo-squad/index.html from the parent folder)"
+      }
+    ]
+  }
+}

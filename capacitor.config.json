@@ -1,0 +1,6 @@
+{
+  "appId": "com.hafsa.robosquad",
+  "appName": "Robo Squad",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0a84ff" }
+}

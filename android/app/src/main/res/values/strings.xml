@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Robo Squad</string>
+    <string name="title_activity_main">Robo Squad</string>
+    <string name="package_name">com.hafsa.robosquad</string>
+    <string name="custom_url_scheme">com.hafsa.robosquad</string>
+</resources>
