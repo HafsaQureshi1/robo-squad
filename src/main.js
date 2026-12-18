@@ -17,12 +17,13 @@ import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
 const HAS_GL2 = !new URLSearchParams(location.search).has('nogl2') && (() => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 })();
+// Old WebViews (Chrome < 87) lack CSS inset and flex gap, so this screen spells both out.
 if (!HAS_GL2) {
   const box = document.createElement('div');
   box.setAttribute('role', 'alert');
-  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center;background:#0a5cff;color:#fff;font-family:Nunito,system-ui,sans-serif';
+  box.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:#0a5cff;color:#fff;font-family:Nunito,system-ui,sans-serif';
   box.innerHTML = '<div style="font:400 34px Lilita One,system-ui,sans-serif;color:#ffd400;text-shadow:0 3px 0 #14213d">Update needed</div>'
-    + '<p style="max-width:300px;margin:0;font-size:16px;line-height:1.5;font-weight:700">This game needs a newer <b>Android System WebView</b>. Update it from the Play Store, then open the game again.</p>'
+    + '<p style="max-width:300px;margin:14px 0 6px;font-size:16px;line-height:1.5;font-weight:700">This game needs a newer <b>Android System WebView</b>. Update it from the Play Store, then open the game again.</p>'
     + '<a href="https://play.google.com/store/apps/details?id=com.google.android.webview" style="margin-top:8px;padding:14px 26px;border-radius:16px;background:#ffd400;color:#14213d;font-weight:900;font-size:16px;text-decoration:none;box-shadow:0 4px 0 #14213d">Open Play Store</a>';
   document.body.appendChild(box);
   throw new Error('WebGL2 not available');

@@ -65,3 +65,9 @@ export const sfx = {
   lose() { if (!ctx) return; [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'triangle', 0.16, 0, i * 0.16)); },
   click() { if (!ctx) return; tone(700, 0.06, 'triangle', 0.12); },
 };
+
+// Sound stops while the app is in the background (home button, screen off, a call) and comes back on return.
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.hidden) ctx.suspend(); else ctx.resume();
+});
